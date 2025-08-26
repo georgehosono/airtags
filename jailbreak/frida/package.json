@@ -1,0 +1,20 @@
+{
+  "name": "searchpartyd-frida",
+  "version": "1.0.0",
+  "description": "Frida agent to aid in reverse-engineering searchpartyd",
+  "private": true,
+  "main": "agent/index.ts",
+  "scripts": {
+    "prepare": "npm run build",
+    "test": "prettier --check **.ts",
+    "fix": "prettier --write **.ts",
+    "build": "frida-compile agent/index.ts -o _agent.js -c",
+    "watch": "frida-compile agent/index.ts -o _agent.js -w"
+  },
+  "devDependencies": {
+    "@types/frida-gum": "^18.5.1",
+    "@types/node": "^18.19.3",
+    "frida-compile": "^16.4.1",
+    "prettier": "^3.3.3"
+  }
+}

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv
+.virtual_documents
+.ipynb_checkpoints
+
+data
+*.csv
+*.geojson
+
+figures
