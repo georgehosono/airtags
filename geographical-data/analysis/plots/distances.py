@@ -12,8 +12,8 @@ def distances_plot(distances):
     fig, ax = plt.subplots(figsize=figsize)
     ax.hist(distances_filtered, bins=num_bins)
     ax.set_xlim(0, 100)
-    ax.set_xlabel("Distance from tag (m)")
-    ax.set_ylabel("Number of reports")
+    ax.set_xlabel("Distance From Tag (m)")
+    ax.set_ylabel("Number of Reports")
     fig.tight_layout()
 
     return fig

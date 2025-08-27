@@ -8,7 +8,8 @@ def batch_stats_plot(gdf):
 
     fig, ax = plt.subplots(figsize=figsize)
     ax.hist(publishes["count"], bins=num_bins)
-    ax.set_xlabel("Number of Reports per Batch")
+    ax.set_xlim((0, 200))
+    ax.set_xlabel("Batch Size (number of reports)")
     ax.set_ylabel("Number of Batches (log scale)")
     ax.set_yscale("log")
     fig.tight_layout()

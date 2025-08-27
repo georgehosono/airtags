@@ -28,6 +28,8 @@ FIGURES_PATH = "figures"
 GEOJSON_DATA_PATH = os.path.join(DATA_PATH, "full_week.geojson")
 KEY_TIMES_PATH = os.path.join(DATA_PATH, "key_times.csv")
 DEVICE_LOCATIONS_PATH = os.path.join(DATA_PATH, "device_locations.csv")
+SINGLE_FINDER_REPORTS_PATH = os.path.join(DATA_PATH, "single_finder_reports.geojson")
+SINGLE_FINDER_GROUND_TRUTH_PATH = os.path.join(DATA_PATH, "single_finder_ground_true.geojson")
 
 CUMULATIVE_DISTANCE_PLOT_PATH = os.path.join(FIGURES_PATH, "distances_cumulative.pgf")
 BATCH_SIZES_PLOT_PATH = os.path.join(FIGURES_PATH, "batch_sizes.pgf")

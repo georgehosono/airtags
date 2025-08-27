@@ -16,5 +16,6 @@ dependencies = [
     "pandas>=2.3.2",
     "plotly>=6.3.0",
     "shapely>=2.1.1",
+    "stonesoup>=1.7",
     "tqdm>=4.67.1",
 ]
