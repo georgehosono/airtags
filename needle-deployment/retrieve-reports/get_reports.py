@@ -4,7 +4,17 @@ import subprocess
 
 
 def run_retrieve_reports(start_time, ikm, id):
-    args = ["target/release/retrieve-reports", "--start-time", start_time, "--identifier", id, "--output", f"data/{id}_data.geojson", ikm, "0"]
+    args = [
+        "target/release/retrieve-reports",
+        "--start-time",
+        start_time,
+        "--identifier",
+        id,
+        "--output",
+        f"data/{id}_data.geojson",
+        ikm,
+        "0",
+    ]
     print(" ".join(args))
     subprocess.run(args)
 

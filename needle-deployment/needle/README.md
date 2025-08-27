@@ -8,5 +8,3 @@ Based on the reverse engineering done by [Open Haystack](https://github.com/seem
 - Connect the [Microbit V2](https://microbit.org/) to your computer
 - Run `just prepare` (only needs to be run once)
 - Run `just run` to build and install the software
-
-Disclaimer: do no use this for evil
