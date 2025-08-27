@@ -27,7 +27,3 @@ cargo run -- --anisette-server 'http://localhost:8000' fetch-reports '[base64-en
 ```
 
 See `cargo run -- --help` for more.
-
-## Contributing
-
-Please do.
