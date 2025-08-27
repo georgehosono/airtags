@@ -3,9 +3,11 @@
 Code to reproduce 'Breaking Finder Anonymity' (submitted to USENIX Security 2026).
 
 - `analysis`: reproduce statistics and figures (Section TODO)
-- `needle_deployment`: TODO (Section TODO)
+- `needle-deployment`: TODO (Section TODO)
+  - `kdf-chain`: TODO
   - `needle`: TODO
-  - `offline_finding`: TODO
+  - `offline-finding`: TODO
+  - `retrieve-reports`: TODO
 - `jailbreak`: TODO (Section TODO)
   - `frida`: TODO
   - `proxy`: TODO
