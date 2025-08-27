@@ -61,21 +61,21 @@ def main():
     fig = date_published_plot(gdf)
     fig.savefig(DATE_PUBLISHED_PLOT_PATH, format="pgf")
 
-    print(f"generating '{TIMESTAMPS_PLOT_PATH}'...")
-    fig = timestamps_plot(gdf)
-    fig.savefig(TIMESTAMPS_PLOT_PATH, format="pgf")
+    # print(f"generating '{TIMESTAMPS_PLOT_PATH}'...")
+    # fig = timestamps_plot(gdf)
+    # fig.savefig(TIMESTAMPS_PLOT_PATH, format="pgf")
 
-    print(f"generating '{TIMESTAMP_TIME_OF_DAY_PLOT_PATH}'...")
-    fig = timestamps_by_time_of_day_plot(gdf)
-    fig.savefig(TIMESTAMP_TIME_OF_DAY_PLOT_PATH, format="pgf")
+    # print(f"generating '{TIMESTAMP_TIME_OF_DAY_PLOT_PATH}'...")
+    # fig = timestamps_by_time_of_day_plot(gdf)
+    # fig.savefig(TIMESTAMP_TIME_OF_DAY_PLOT_PATH, format="pgf")
 
-    print(f"generating '{RECOVERED_PATH_EXAMPLE_MAP_PATH}'...")
+    # print(f"generating '{RECOVERED_PATH_EXAMPLE_MAP_PATH}'...")
 
-    traj_gdf = get_traj_gdf(gdf)
+    # traj_gdf = get_traj_gdf(gdf)
 
-    idx = 15824
-    found_person, fig = plot_person_trajectory(traj_gdf, idx)
-    fig.savefig(RECOVERED_PATH_EXAMPLE_MAP_PATH, dpi=600, bbox_inches="tight")
+    # idx = 15824
+    # found_person, fig = plot_person_trajectory(traj_gdf, idx)
+    # fig.savefig(RECOVERED_PATH_EXAMPLE_MAP_PATH, dpi=600, bbox_inches="tight")
 
 
 if __name__ == "__main__":

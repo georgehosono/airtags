@@ -10,7 +10,7 @@ def date_published_plot(gdf):
     ax.set_xticks(range(10))
     ax.set_xlim(0)
     ax.set_xlabel("Days Since Start of Experiment")
-    ax.set_ylabel("Number of Reports")
+    ax.set_ylabel("Number of Batches")
     # ax.set_yscale("log")
     fig.tight_layout()
 
