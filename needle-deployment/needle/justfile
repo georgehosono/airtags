@@ -1,0 +1,27 @@
+# Check for lint errors
+check:
+	cargo clippy
+	cargo fmt -- --check
+
+# Flash and run the needle firmware
+run:
+	cargo run
+
+# Erase microbit, Install softdevice, flash firmware
+deploy: prepare flash
+
+# Build the needle firmware in release mode and flash it
+flash:
+	cargo build --release
+	probe-rs download --chip nRF52833_xxAA --protocol swd target/thumbv7em-none-eabihf/release/needle
+
+# Erase firmware and flash nRF Softdevice
+prepare: erase flash-ble-stack
+
+# Erase all firmware
+erase:
+	probe-rs erase --allow-erase-all --chip nrf52833_xxAA
+
+# Flash the nRF Softdevice
+flash-ble-stack:
+	probe-rs download --verify --binary-format hex --chip nRF52833_xxAA s140_nrf52_7.3.0_softdevice.hex
