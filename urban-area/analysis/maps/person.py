@@ -13,8 +13,7 @@ def plot_person_trajectory(traj_gdf, idx):
     ax.set_xlim(xmin - 100, xmax + 100)
     ax.set_ylim(ymin - 100, ymax + 100)
 
-    ctx.add_basemap(ax, source=ctx.providers.OpenStreetMap.Mapnik)
+    ctx.add_basemap(ax, source=ctx.providers.CartoDB.PositronNoLabels)
     ax.axis("off")
 
-    print(found_person.geometry.length)
     return found_person, fig
