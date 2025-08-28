@@ -1,11 +1,5 @@
 # Offline Finding
 
-> [!WARNING]
->
-> Little-to-none testing.
-> Terrible error-handling.
-> Proceed at your own risk.
-
 ## CLI
 
 Make sure to set the environment variables listed in `.env.example`. For the time being, we generate these with [FindMy.py](https://github.com/malmeloo/FindMy.py). Using FindMy.py's `account.json`:
