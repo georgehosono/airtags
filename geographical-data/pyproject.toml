@@ -9,13 +9,21 @@ dependencies = [
     "folium>=0.12",
     "geopandas>=1.1.1",
     "jupyter>=1.1.1",
+    "jupyterlab-lsp>=5.2.0",
     "mapclassify>=2.10.0",
     "matplotlib>=3.10.5",
     "movingpandas>=0.22.4",
+    "networkx>=3.5",
     "notebook>=7.4.5",
     "pandas>=2.3.2",
     "plotly>=6.3.0",
+    "scikit-learn>=1.7.1",
     "shapely>=2.1.1",
     "stonesoup>=1.7",
     "tqdm>=4.67.1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.14.2",
 ]
