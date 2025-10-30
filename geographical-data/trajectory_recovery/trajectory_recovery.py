@@ -1,6 +1,5 @@
 # Based out output by Claude Sonnet 4.5
 
-import pandas as pd
 import geopandas as gpd
 import numpy as np
 from scipy.spatial import KDTree
@@ -15,7 +14,7 @@ class TrajectoryRecovery:
         gdf,
         time_col="timestamp",
         max_speed=10.0,
-        max_time_gap=np.timedelta64(100, 's'),
+        max_time_gap=np.timedelta64(100, "s"),
         window_size=5000,
         window_overlap=200,
         max_neighbors=30,
@@ -96,11 +95,11 @@ class TrajectoryRecovery:
                     continue
 
                 # Check speed constraint
-                if dist > self.max_speed * time_gap / np.timedelta64(1, 's'):
+                if dist > self.max_speed * time_gap / np.timedelta64(1, "s"):
                     continue
 
                 # Compute link cost (distance + time penalty)
-                cost = dist + 0.1 * time_gap / np.timedelta64(1, 's')
+                cost = dist + 0.1 * time_gap / np.timedelta64(1, "s")
 
                 G.add_edge(
                     obs_id_i,

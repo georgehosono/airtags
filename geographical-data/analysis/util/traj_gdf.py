@@ -52,14 +52,18 @@ def combined_time_dist(row_i, row_j):
     dspace = Point(row_i["end_point"]).distance(Point(row_j["start_point"]))
 
     # Combined distance
-    D = (dspace / sigma_d)**2 + (dt / sigma_t)**2
+    D = (dspace / sigma_d) ** 2 + (dt / sigma_t) ** 2
 
     return D < D_threshold
 
 
 def get_next_batch(gdf, potential_neighbors):
-    gdf["start_point"] = gdf.geometry.apply(lambda g: Point(g.coords[0]) if g.geom_type == "LineString" else g)
-    gdf["end_point"] = gdf.geometry.apply(lambda g: Point(g.coords[-1]) if g.geom_type == "LineString" else g)
+    gdf["start_point"] = gdf.geometry.apply(
+        lambda g: Point(g.coords[0]) if g.geom_type == "LineString" else g
+    )
+    gdf["end_point"] = gdf.geometry.apply(
+        lambda g: Point(g.coords[-1]) if g.geom_type == "LineString" else g
+    )
 
     G = nx.Graph()
     G.add_nodes_from(gdf.index)
@@ -93,8 +97,12 @@ def group_spatiotemporal(
     time_threshold = pd.Timedelta(time_threshold)
     gdf = gdf.reset_index().copy()
 
-    gdf["start_point"] = gdf.geometry.apply(lambda g: Point(g.coords[0]) if g.geom_type == "LineString" else g)
-    gdf["end_point"] = gdf.geometry.apply(lambda g: Point(g.coords[-1]) if g.geom_type == "LineString" else g)
+    gdf["start_point"] = gdf.geometry.apply(
+        lambda g: Point(g.coords[0]) if g.geom_type == "LineString" else g
+    )
+    gdf["end_point"] = gdf.geometry.apply(
+        lambda g: Point(g.coords[-1]) if g.geom_type == "LineString" else g
+    )
 
     # Create two GeoDataFrames for join
     end_gdf = gdf.copy()
@@ -122,14 +130,16 @@ def group_spatiotemporal(
 
     def get_next_batch(batch):
         neighbors = G.neighbors(batch["index"])
-        next_batch = sorted(neighbors, key=lambda n: distance_metric(batch, gdf.loc[n]))[0]
+        next_batch = sorted(
+            neighbors, key=lambda n: distance_metric(batch, gdf.loc[n])
+        )[0]
         return next_batch
-
 
     # gdf["next_batch"] = gdf.apply(get_next_batch, axis=1)
     def get_candidates(batch):
         neighbors = G.neighbors(batch.name)
         return len(list(neighbors))
+
     gdf["num_candidates"] = gdf.apply(get_candidates, axis=1)
     return gdf
 

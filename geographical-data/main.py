@@ -10,20 +10,13 @@ from analysis.params import (
     CUMULATIVE_DISTANCE_PLOT_PATH,
     BATCH_SIZES_PLOT_PATH,
     DATE_PUBLISHED_PLOT_PATH,
-    TIMESTAMPS_PLOT_PATH,
-    TIMESTAMP_TIME_OF_DAY_PLOT_PATH,
-    RECOVERED_PATH_EXAMPLE_MAP_PATH,
 )
 
 from analysis.plots.batch_stats import batch_stats_plot
 from analysis.plots.date_published import date_published_plot
 from analysis.plots.distances_cumulative import distances_cumulative_plot
-from analysis.plots.timestamps_time_of_day import timestamps_by_time_of_day_plot
-from analysis.plots.timestamps import timestamps_plot
 
-from analysis.maps.person import plot_person_trajectory
 
-from analysis.util.traj_gdf import get_traj_gdf
 from analysis.util.preprocess import (
     preprocess_data,
     preprocess_device_locations,
