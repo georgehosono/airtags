@@ -1,11 +1,13 @@
 # Based out output by Claude Sonnet 4.5
 
 import geopandas as gpd
+import pandas as pd
 import numpy as np
 from scipy.spatial import KDTree
 import networkx as nx
 from shapely.geometry import Point, LineString
 from typing import List, Dict
+import matplotlib.pyplot as plt
 
 
 class TrajectoryRecovery:
@@ -14,12 +16,12 @@ class TrajectoryRecovery:
         gdf,
         time_col="timestamp",
         max_speed=10.0,
-        max_time_gap=np.timedelta64(100, "s"),
-        window_size=5000,
-        window_overlap=200,
+        max_time_gap=100.0,
+        window_size=200,
+        window_overlap=50,
         max_neighbors=30,
-        start_cost=5.0,
-        end_cost=5.0,
+        start_cost=20.0,
+        end_cost=10.0,
     ):
         self.gdf = gdf.copy()
         self.time_col = time_col
@@ -38,23 +40,26 @@ class TrajectoryRecovery:
         self.gdf["x"] = self.gdf.geometry.x
         self.gdf["y"] = self.gdf.geometry.y
 
+        min_time = self.gdf[self.time_col].min()
+        self.gdf[self.time_col] = self.gdf[self.time_col].map(lambda t: (t - min_time).total_seconds())
+
     def partition_by_time(self) -> List[gpd.GeoDataFrame]:
-        """Split observations into overlapping temporal windows"""
         gdf_sorted = self.gdf.sort_values(self.time_col).reset_index(drop=True)
         windows = []
 
-        i = 0
-        while i < len(gdf_sorted):
+        for i in range(0, len(gdf_sorted), self.window_size - self.window_overlap):
             end_idx = min(i + self.window_size, len(gdf_sorted))
-            window = gdf_sorted.iloc[i:end_idx].copy()
+            window = gdf_sorted.iloc[i:end_idx]
             windows.append(window)
-
-            if end_idx >= len(gdf_sorted):
-                break
-            i += self.window_size - self.window_overlap
 
         print(f"Created {len(windows)} temporal windows")
         return windows
+
+    def plot_graph(self, G):
+        fig, ax = plt.subplots()
+        pos = nx.arf_layout(G, a=1.1)
+        nx.draw_networkx(G, pos=pos, ax=ax, node_size=50)
+        display(fig)
 
     def build_sparse_graph(self, window_gdf: gpd.GeoDataFrame) -> nx.DiGraph:
         """Build a sparse directed graph for one window"""
@@ -70,7 +75,9 @@ class TrajectoryRecovery:
 
         # Add observation nodes
         for idx, (_, row) in enumerate(window_gdf.iterrows()):
-            G.add_node(row["obs_id"], x=row["x"], y=row["y"], time=row[self.time_col])
+            G.add_node(
+                row["obs_id"], x=row["x"], y=row["y"], time=row[self.time_col]
+            )
 
         # Add edges based on spatial-temporal proximity
         for idx, (_, row_i) in enumerate(window_gdf.iterrows()):
@@ -91,15 +98,11 @@ class TrajectoryRecovery:
                 time_gap = time_j - time_i
 
                 # Only link forward in time
-                if time_gap <= np.timedelta64(0) or time_gap > self.max_time_gap:
-                    continue
-
-                # Check speed constraint
-                if dist > self.max_speed * time_gap / np.timedelta64(1, "s"):
+                if time_gap <= 0 or time_gap > self.max_time_gap:
                     continue
 
                 # Compute link cost (distance + time penalty)
-                cost = dist + 0.1 * time_gap / np.timedelta64(1, "s")
+                cost = dist + 0.1 * time_gap
 
                 G.add_edge(
                     obs_id_i,
@@ -117,15 +120,29 @@ class TrajectoryRecovery:
         if len(G.nodes()) == 0:
             return {}
 
-        # Add source and sink
-        G.add_node("source", demand=-len(G.nodes()) + 2)
-        G.add_node("sink", demand=len(G.nodes()) - 2)
+        obs_nodes = [n for n in G.nodes() if n not in ["source", "sink"]]
+        n_obs = len(obs_nodes)
 
-        # Connect source to all observations
-        for node in list(G.nodes()):
-            if node not in ["source", "sink"]:
-                G.add_edge("source", node, weight=self.start_cost, capacity=1)
-                G.add_edge(node, "sink", weight=self.end_cost, capacity=1)
+        if n_obs == 0:
+            return {}
+
+        # Add source and sink with balanced demand
+        # Source supplies flow, sink demands it
+        # Each observation must have exactly 1 unit of flow through it
+        G.add_node("source", demand=-n_obs / 20)
+        G.add_node("sink", demand=n_obs / 20)
+
+        # Connect source to all observations (trajectory starts)
+        for node in obs_nodes:
+            G.add_edge("source", node, weight=self.start_cost, capacity=1)
+
+        # Connect all observations to sink (trajectory ends)
+        for node in obs_nodes:
+            G.add_edge(node, "sink", weight=self.end_cost, capacity=1)
+
+        # Check path exists
+        if not nx.has_path(G, "source", "sink"):
+            print("No path from source to sink!")
 
         # Solve min cost flow
         try:
@@ -133,16 +150,12 @@ class TrajectoryRecovery:
             return flow_dict
         except nx.NetworkXUnfeasible:
             print("Warning: Infeasible flow problem in window")
-            return {}
 
     def extract_trajectories_from_flow(
         self, flow_dict: Dict, G: nx.DiGraph
     ) -> List[List[int]]:
         """Extract trajectory paths from flow solution"""
         trajectories = []
-
-        if "source" not in flow_dict:
-            return trajectories
 
         # Find trajectory starts (flow from source)
         starts = [
@@ -158,6 +171,7 @@ class TrajectoryRecovery:
 
             # Follow the flow
             while current in flow_dict and current != "sink":
+                print(trajectory)
                 next_nodes = [
                     node
                     for node, flow in flow_dict[current].items()
@@ -172,8 +186,7 @@ class TrajectoryRecovery:
                 trajectory.append(next_node)
                 current = next_node
 
-            if len(trajectory) > 1:  # Only keep trajectories with multiple points
-                trajectories.append(trajectory)
+            trajectories.append(trajectory)
 
         return trajectories
 
@@ -242,7 +255,8 @@ class TrajectoryRecovery:
 
             # Build graph
             G = self.build_sparse_graph(window)
-            print(f"  Graph: {len(G.nodes())} nodes, {len(G.edges())} edges")
+            self.plot_graph(G)
+            print(f"  Graph: {len(G.nodes())} nodes, {len(G.edges())} edges, {nx.number_weakly_connected_components(G)} components")
 
             # Solve flow
             flow_dict = self.solve_window_flow(G)
@@ -287,7 +301,20 @@ class TrajectoryRecovery:
                 }
             )
 
-        trajectories_gdf = gpd.GeoDataFrame(traj_data, crs=self.gdf.crs)
+        if traj_data:
+            traj_df = pd.DataFrame.from_dict(traj_data)
+        else:
+            traj_df = pd.DataFrame([], columns=[
+                "trajectory_id",
+                "geometry",
+                "num_points",
+                "start_time",
+                "end_time",
+                "duration",
+                "length",
+                "obs_ids",
+             ])
+        trajectories_gdf = gpd.GeoDataFrame(traj_df, geometry="geometry", crs=self.gdf.crs)
 
         # Also create point version with trajectory labels
         self.gdf["trajectory_id"] = -1
@@ -300,58 +327,3 @@ class TrajectoryRecovery:
         )
 
         return trajectories_gdf
-
-
-# Example usage
-if __name__ == "__main__":
-    # Create sample data
-    np.random.seed(42)
-
-    # Simulate 3 trajectories
-    trajectories = []
-    for traj_id in range(3):
-        n_points = 100
-        t = np.linspace(0, 100, n_points)
-
-        # Random walk
-        x = np.cumsum(np.random.randn(n_points) * 0.5) + traj_id * 20
-        y = np.cumsum(np.random.randn(n_points) * 0.5) + traj_id * 10
-
-        for i in range(n_points):
-            trajectories.append(
-                {
-                    "geometry": Point(x[i], y[i]),
-                    "timestamp": t[i] + np.random.uniform(-2, 2),  # Irregular sampling
-                    "true_traj": traj_id,
-                }
-            )
-
-    # Create GeoDataFrame
-    gdf = gpd.GeoDataFrame(trajectories, crs="EPSG:4326")
-    gdf = gdf.sample(frac=1).reset_index(drop=True)  # Shuffle
-
-    print(f"Input: {len(gdf)} observations")
-
-    # Recover trajectories
-    recoverer = TrajectoryRecovery(
-        gdf,
-        time_col="timestamp",
-        max_speed=2.0,
-        max_time_gap=20.0,
-        window_size=150,
-        window_overlap=50,
-        max_neighbors=20,
-        start_cost=10.0,
-        end_cost=10.0,
-    )
-
-    trajectories_gdf = recoverer.recover_trajectories()
-
-    print("\nTrajectory Statistics:")
-    print(
-        trajectories_gdf[["trajectory_id", "num_points", "duration", "length"]].head(10)
-    )
-
-    # Access labeled points
-    labeled_points = recoverer.gdf
-    print(f"\nLabeled points: {(labeled_points['trajectory_id'] >= 0).sum()} assigned")

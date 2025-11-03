@@ -15,6 +15,7 @@ dependencies = [
     "movingpandas>=0.22.4",
     "networkx>=3.5",
     "notebook>=7.4.5",
+    "ortools>=9.14.6206",
     "pandas>=2.3.2",
     "plotly>=6.3.0",
     "scikit-learn>=1.7.1",
