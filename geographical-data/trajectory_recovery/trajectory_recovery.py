@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 from scipy.spatial import KDTree
 import networkx as nx
-from shapely.geometry import Point, LineString
+from shapely.geometry import LineString
 from typing import List, Dict
 import matplotlib.pyplot as plt
 
@@ -41,7 +41,9 @@ class TrajectoryRecovery:
         self.gdf["y"] = self.gdf.geometry.y
 
         min_time = self.gdf[self.time_col].min()
-        self.gdf[self.time_col] = self.gdf[self.time_col].map(lambda t: (t - min_time).total_seconds())
+        self.gdf[self.time_col] = self.gdf[self.time_col].map(
+            lambda t: (t - min_time).total_seconds()
+        )
 
     def partition_by_time(self) -> List[gpd.GeoDataFrame]:
         gdf_sorted = self.gdf.sort_values(self.time_col).reset_index(drop=True)
@@ -75,9 +77,7 @@ class TrajectoryRecovery:
 
         # Add observation nodes
         for idx, (_, row) in enumerate(window_gdf.iterrows()):
-            G.add_node(
-                row["obs_id"], x=row["x"], y=row["y"], time=row[self.time_col]
-            )
+            G.add_node(row["obs_id"], x=row["x"], y=row["y"], time=row[self.time_col])
 
         # Add edges based on spatial-temporal proximity
         for idx, (_, row_i) in enumerate(window_gdf.iterrows()):
@@ -256,7 +256,9 @@ class TrajectoryRecovery:
             # Build graph
             G = self.build_sparse_graph(window)
             self.plot_graph(G)
-            print(f"  Graph: {len(G.nodes())} nodes, {len(G.edges())} edges, {nx.number_weakly_connected_components(G)} components")
+            print(
+                f"  Graph: {len(G.nodes())} nodes, {len(G.edges())} edges, {nx.number_weakly_connected_components(G)} components"
+            )
 
             # Solve flow
             flow_dict = self.solve_window_flow(G)
@@ -304,17 +306,22 @@ class TrajectoryRecovery:
         if traj_data:
             traj_df = pd.DataFrame.from_dict(traj_data)
         else:
-            traj_df = pd.DataFrame([], columns=[
-                "trajectory_id",
-                "geometry",
-                "num_points",
-                "start_time",
-                "end_time",
-                "duration",
-                "length",
-                "obs_ids",
-             ])
-        trajectories_gdf = gpd.GeoDataFrame(traj_df, geometry="geometry", crs=self.gdf.crs)
+            traj_df = pd.DataFrame(
+                [],
+                columns=[
+                    "trajectory_id",
+                    "geometry",
+                    "num_points",
+                    "start_time",
+                    "end_time",
+                    "duration",
+                    "length",
+                    "obs_ids",
+                ],
+            )
+        trajectories_gdf = gpd.GeoDataFrame(
+            traj_df, geometry="geometry", crs=self.gdf.crs
+        )
 
         # Also create point version with trajectory labels
         self.gdf["trajectory_id"] = -1
