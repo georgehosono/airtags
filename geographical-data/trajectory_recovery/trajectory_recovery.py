@@ -30,7 +30,7 @@ class TrajectoryRecovery:
         if dist_fn:
             self.dist_fn = dist_fn
         self.time_col = time_col
-        self.max_time_gap = np.timedelta64(max_time_gap_s, 's')
+        self.max_time_gap = np.timedelta64(max_time_gap_s, "s")
         self.window_size = window_size
         self.window_overlap = window_overlap
         self.max_neighbors = max_neighbors
@@ -42,7 +42,7 @@ class TrajectoryRecovery:
         b = gdf.loc[idx_b]
         euclidean = a.geometry.distance(b.geometry)
         time = a[self.time_col] - b[self.time_col]
-        return -1000 + euclidean + 0.1 * time / np.timedelta64(1, 's')
+        return -1000 + euclidean + 0.1 * time / np.timedelta64(1, "s")
 
     def partition_by_time(self) -> List[gpd.GeoDataFrame]:
         gdf_sorted = self.gdf.sort_values(self.time_col).reset_index(drop=True)
@@ -61,10 +61,9 @@ class TrajectoryRecovery:
         window_gdf = window_gdf.reset_index()
 
         # Extract data
-        positions = np.column_stack([
-            window_gdf.geometry.x.values,
-            window_gdf.geometry.y.values
-        ])
+        positions = np.column_stack(
+            [window_gdf.geometry.x.values, window_gdf.geometry.y.values]
+        )
         times = window_gdf[self.time_col].values
 
         # Build spatial index
@@ -243,15 +242,15 @@ class TrajectoryRecovery:
         traj_data = []
         for traj_id, obs_ids in enumerate(final_trajectories):
             # Get observations for this trajectory
-            traj_obs = self.gdf[self.gdf.index.isin(obs_ids)].sort_values(
-                self.time_col
-            )
+            traj_obs = self.gdf[self.gdf.index.isin(obs_ids)].sort_values(self.time_col)
 
             if len(traj_obs) < 2:
                 continue
 
             # Create LineString
-            coords = [(row.geometry.x, row.geometry.y) for _, row in traj_obs.iterrows()]
+            coords = [
+                (row.geometry.x, row.geometry.y) for _, row in traj_obs.iterrows()
+            ]
             line = LineString(coords)
 
             # Metadata
