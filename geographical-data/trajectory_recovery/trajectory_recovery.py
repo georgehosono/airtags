@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import pandas as pd
+from ortools.graph.python import min_cost_flow
 from tqdm.auto import tqdm
 from IPython.display import display
 from scipy.spatial import KDTree
@@ -20,17 +21,19 @@ class TrajectoryRecovery:
         dist_fn=None,
         time_col="timestamp",
         max_time_gap_s=100,
-        window_size=50,
-        window_overlap=10,
+        max_distance_m=100,
+        window_size=100,
+        window_overlap=0,
         max_neighbors=30,
-        start_cost=20.0,
-        end_cost=10.0,
+        start_cost=200.0,
+        end_cost=100.0,
     ):
         self.gdf = gdf.copy()
         if dist_fn:
             self.dist_fn = dist_fn
         self.time_col = time_col
         self.max_time_gap = np.timedelta64(max_time_gap_s, "s")
+        self.max_distance_m = max_distance_m
         self.window_size = window_size
         self.window_overlap = window_overlap
         self.max_neighbors = max_neighbors
@@ -42,7 +45,7 @@ class TrajectoryRecovery:
         b = gdf.loc[idx_b]
         euclidean = a.geometry.distance(b.geometry)
         time = a[self.time_col] - b[self.time_col]
-        return -1000 + euclidean + 0.1 * time / np.timedelta64(1, "s")
+        return int(10 * euclidean + time / np.timedelta64(1, "s"))
 
     def partition_by_time(self) -> List[gpd.GeoDataFrame]:
         gdf_sorted = self.gdf.sort_values(self.time_col).reset_index(drop=True)
@@ -88,6 +91,9 @@ class TrajectoryRecovery:
                 if time_gap <= np.timedelta64(0) or time_gap > self.max_time_gap:
                     continue
 
+                if window_gdf.loc[idx].geometry.distance(window_gdf.loc[neighbor_idx].geometry) > self.max_distance_m:
+                    continue
+
                 cost = self.dist_fn(idx, neighbor_idx, window_gdf)
 
                 G.add_edge(
@@ -100,6 +106,11 @@ class TrajectoryRecovery:
         return G
 
     def solve_window_flow(self, G: nx.DiGraph) -> Dict:
+        smcf = min_cost_flow.SimpleMinCostFlow()
+
+        for (tail, head, data) in G.edges(data=True):
+            arc = smcf.add_arc_with_capacity_and_unit_cost(tail, int(head), data["capacity"], data["weight"])
+
         obs_nodes = [n for n in G.nodes() if n not in ["source", "sink"]]
         n_obs = len(obs_nodes)
 
@@ -122,7 +133,9 @@ class TrajectoryRecovery:
 
         # Solve min cost flow
         try:
+            # flow_dict = nx.max_flow_min_cost(G, "source", "sink")
             flow_dict = nx.min_cost_flow(G)
+            print(f"flow dict {flow_dict}")
             return flow_dict
         except nx.NetworkXUnfeasible:
             print("Warning: Infeasible flow problem in window")
@@ -146,7 +159,6 @@ class TrajectoryRecovery:
 
             # Follow the flow
             while current in flow_dict and current != "sink":
-                print(trajectory)
                 next_nodes = [
                     node
                     for node, flow in flow_dict[current].items()

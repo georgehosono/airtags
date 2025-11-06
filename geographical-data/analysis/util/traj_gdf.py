@@ -6,8 +6,8 @@ from tqdm.auto import tqdm
 import pandas as pd
 
 
-def get_traj_gdf(gdf):
-    gdf_sorted = gdf.sort_values(["datePublished", "timestamp"])
+def get_traj_gdf(gdf, by="datePublished"):
+    gdf_sorted = gdf.sort_values([by, "timestamp"])
 
     def to_line_string(group):
         try:
@@ -17,23 +17,23 @@ def get_traj_gdf(gdf):
             return Point(group.geometry.values[0])
 
     trajectories = (
-        gdf_sorted.groupby("datePublished")
+        gdf_sorted.groupby(by)
         .apply(to_line_string, include_groups=True)
         .reset_index(name="geometry")
     )
 
     trajectory_data = (
-        gdf_sorted.groupby("datePublished")
+        gdf_sorted.groupby(by)
         .agg({"timestamp": ["min", "max"]})
         .reset_index()
     )
 
     # Flatten column names if needed
-    trajectory_data.columns = ["datePublished", "start_time", "end_time"]
+    trajectory_data.columns = [by, "start_time", "end_time"]
     trajectory_data["duration"] = trajectory_data.end_time - trajectory_data.start_time
 
     # Join with the trajectory geometries
-    traj_gdf = trajectory_data.merge(trajectories, on="datePublished")
+    traj_gdf = trajectory_data.merge(trajectories, on=by)
     traj_gdf = gpd.GeoDataFrame(traj_gdf, geometry="geometry", crs=gdf.crs)
     traj_gdf["num_reports"] = traj_gdf.geometry.apply(lambda loc: len(loc.coords))
 
