@@ -91,7 +91,12 @@ class TrajectoryRecovery:
                 if time_gap <= np.timedelta64(0) or time_gap > self.max_time_gap:
                     continue
 
-                if window_gdf.loc[idx].geometry.distance(window_gdf.loc[neighbor_idx].geometry) > self.max_distance_m:
+                if (
+                    window_gdf.loc[idx].geometry.distance(
+                        window_gdf.loc[neighbor_idx].geometry
+                    )
+                    > self.max_distance_m
+                ):
                     continue
 
                 cost = self.dist_fn(idx, neighbor_idx, window_gdf)
@@ -108,8 +113,10 @@ class TrajectoryRecovery:
     def solve_window_flow(self, G: nx.DiGraph) -> Dict:
         smcf = min_cost_flow.SimpleMinCostFlow()
 
-        for (tail, head, data) in G.edges(data=True):
-            arc = smcf.add_arc_with_capacity_and_unit_cost(tail, int(head), data["capacity"], data["weight"])
+        for tail, head, data in G.edges(data=True):
+            arc = smcf.add_arc_with_capacity_and_unit_cost(
+                tail, int(head), data["capacity"], data["weight"]
+            )
 
         obs_nodes = [n for n in G.nodes() if n not in ["source", "sink"]]
         n_obs = len(obs_nodes)

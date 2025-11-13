@@ -23,9 +23,7 @@ def get_traj_gdf(gdf, by="datePublished"):
     )
 
     trajectory_data = (
-        gdf_sorted.groupby(by)
-        .agg({"timestamp": ["min", "max"]})
-        .reset_index()
+        gdf_sorted.groupby(by).agg({"timestamp": ["min", "max"]}).reset_index()
     )
 
     # Flatten column names if needed

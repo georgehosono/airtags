@@ -18,6 +18,7 @@ def solve_min_cost_flow(
     start_cost=5,
     end_cost=5,
     time_weight=1.0,
+    traj_size=10,
 ):
     """
     Solves the trajectory reconstruction problem with min-cost flow.
@@ -37,8 +38,9 @@ def solve_min_cost_flow(
     # Set node supply = 0 for all detections
     for i in range(n):
         smcf.set_node_supply(i, 0)
-    smcf.set_node_supply(source, n // 2)  # or a large number
-    smcf.set_node_supply(sink, -n // 2)
+    supply = n // traj_size
+    smcf.set_node_supply(source, supply)
+    smcf.set_node_supply(sink, -supply)
 
     # Source → detection (track start)
     for i in range(n):
@@ -53,7 +55,7 @@ def solve_min_cost_flow(
         xi, yi, ti = coords[i]
         for j in range(i + 1, n):
             xj, yj, tj = coords[j]
-            dt = (tj - ti) / pd.Timedelta(1, 's')
+            dt = (tj - ti) / pd.Timedelta(1, "s")
             if 0 < dt <= max_time_gap:
                 dist = np.hypot(xi - xj, yi - yj)
                 if dist <= max_spatial_dist:
@@ -65,7 +67,7 @@ def solve_min_cost_flow(
     status = smcf.solve()
 
     if status != smcf.OPTIMAL:
-        raise RuntimeError("Min-cost flow did not find an optimal solution.")
+        raise RuntimeError(f"Min-cost flow did not find an optimal solution: {status}")
 
     # Extract flow edges
     edges = []
@@ -108,7 +110,7 @@ def solve_min_cost_flow(
 def jaccard_distance(a, b):
     a_set = set(a.id)
     b_set = set(b.id)
-    return 1-len(a_set.intersection(b_set)) / len(a_set.union(b_set))
+    return 1 - len(a_set.intersection(b_set)) / len(a_set.union(b_set))
 
 
 def hausdorff_distance(a, b):
@@ -130,9 +132,17 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
         else:
             return np.nan
 
-    recovered = gdf[gdf.recovered_trajectory_id != -1].groupby("recovered_trajectory_id").agg(list_or_na).dropna().reset_index(drop=True)
+    recovered = (
+        gdf[gdf.recovered_trajectory_id != -1]
+        .groupby("recovered_trajectory_id")
+        .agg(list_or_na)
+        .dropna()
+        .reset_index(drop=True)
+    )
 
-    true_paths = gdf.groupby("datePublished").agg(list_or_na).dropna().reset_index(drop=True)
+    true_paths = (
+        gdf.groupby("datePublished").agg(list_or_na).dropna().reset_index(drop=True)
+    )
 
     solver = pywraplp.Solver.CreateSolver("SCIP")
     assignments = {}
@@ -147,11 +157,11 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
     # Constraints
     # Each recovered path gets at most 1 true path
     for i in range(len(recovered)):
-        solver.Add(solver.Sum([assignments[i, j] for j in range(len(true_paths))]) <= 1)
+        solver.Add(solver.Sum([assignments[i, j] for j in range(len(true_paths))]) == 1)
 
     # Each true path is assigned to exactly 1 recovered path
     for j in range(len(true_paths)):
-        solver.Add(solver.Sum([assignments[i, j] for i in range(len(recovered))]) == 1)
+        solver.Add(solver.Sum([assignments[i, j] for i in range(len(recovered))]) <= 1)
 
     # Objective
     objective_terms = []
@@ -165,14 +175,19 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
     status = solver.Solve()
 
     assigned = {}
+    mean = None
     if status == pywraplp.Solver.OPTIMAL or status == pywraplp.Solver.FEASIBLE:
-        print(f"Total cost = {solver.Objective().Value()}")
+        tot = solver.Objective().Value()
+        mean = tot / len(recovered)
+        print(f"Total cost = {tot}. Average Cost = {mean}")
         for i in range(len(recovered)):
             for j in range(len(true_paths)):
                 if assignments[i, j].solution_value() > 0.5:
-                    print(f"Recovered path {i} assigned to true path {j} with cost {costs[i][j]}")
+                    print(
+                        f"Recovered path {i} assigned to true path {j} with cost {costs[i][j]}"
+                    )
                     assigned[i] = j
     else:
         print(f"no solution found. status: {status}")
 
-    return assigned, recovered, true_paths
+    return assigned, recovered, true_paths, mean, costs
