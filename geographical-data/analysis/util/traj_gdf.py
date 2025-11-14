@@ -88,7 +88,7 @@ def get_next_batch(gdf, potential_neighbors):
 def group_spatiotemporal(
     gdf: gpd.GeoDataFrame,
     distance_metric,
-    time_threshold="20 min",
+    time_threshold="30 min",
     dist_threshold=100,
 ):
     """Fast spatio-temporal grouping without overlap."""

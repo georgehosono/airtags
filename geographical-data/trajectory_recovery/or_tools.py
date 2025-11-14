@@ -17,7 +17,7 @@ def solve_min_cost_flow(
     max_time_gap=100.0,
     start_cost=5,
     end_cost=5,
-    time_weight=1.0,
+    time_weight=15.0,
     traj_size=10,
 ):
     """
@@ -155,13 +155,18 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
             assignments[i, j] = solver.IntVar(0, 1, "")
 
     # Constraints
-    # Each recovered path gets at most 1 true path
+    # Assign each path to only one path. And for whichever set is smaller, make sure every path is assigned to another path.
     for i in range(len(recovered)):
-        solver.Add(solver.Sum([assignments[i, j] for j in range(len(true_paths))]) == 1)
+        if len(recovered) < len(true_paths):
+            solver.Add(solver.Sum([assignments[i, j] for j in range(len(true_paths))]) == 1)
+        else:
+            solver.Add(solver.Sum([assignments[i, j] for j in range(len(true_paths))]) <= 1)
 
-    # Each true path is assigned to exactly 1 recovered path
     for j in range(len(true_paths)):
-        solver.Add(solver.Sum([assignments[i, j] for i in range(len(recovered))]) <= 1)
+        if len(recovered) < len(true_paths):
+            solver.Add(solver.Sum([assignments[i, j] for i in range(len(recovered))]) <= 1)
+        else:
+            solver.Add(solver.Sum([assignments[i, j] for i in range(len(recovered))]) == 1)
 
     # Objective
     objective_terms = []
@@ -175,6 +180,7 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
     status = solver.Solve()
 
     assigned = {}
+    assigned_costs = []
     mean = None
     if status == pywraplp.Solver.OPTIMAL or status == pywraplp.Solver.FEASIBLE:
         tot = solver.Objective().Value()
@@ -183,11 +189,12 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
         for i in range(len(recovered)):
             for j in range(len(true_paths)):
                 if assignments[i, j].solution_value() > 0.5:
-                    print(
-                        f"Recovered path {i} assigned to true path {j} with cost {costs[i][j]}"
-                    )
+                    # print(
+                    #     f"Recovered path {i} assigned to true path {j} with cost {costs[i][j]}"
+                    # )
+                    assigned_costs.append(costs[i][j])
                     assigned[i] = j
     else:
         print(f"no solution found. status: {status}")
 
-    return assigned, recovered, true_paths, mean, costs
+    return assigned, recovered, true_paths, mean, assigned_costs
