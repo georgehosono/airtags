@@ -10,8 +10,8 @@ def plot_person_trajectory(traj_gdf, idx):
 
     xmin, ymin, xmax, ymax = found_person.to_crs(epsg=3857).total_bounds
     # scale = 0.8
-    ax.set_xlim(xmin - 100, xmax + 100)
-    ax.set_ylim(ymin - 100, ymax + 100)
+    ax.set_xlim(xmin - 25, xmax + 25)
+    ax.set_ylim(ymin - 25, ymax + 25)
 
     ctx.add_basemap(ax, source=ctx.providers.CartoDB.PositronNoLabels)
     ax.axis("off")
