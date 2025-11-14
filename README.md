@@ -21,7 +21,7 @@ TBD upon acceptance, but something open source.
 Please cite as:
 
 ```bib
-@inproceedings{anon_breaking_finder_anonymity_2026,
+@inproceedings{anon_when_airtags_track_back_2026,
   title = {},
   booktitle = {},
   author = {},
