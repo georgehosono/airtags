@@ -1,6 +1,6 @@
 # Breaking Finder Anonymity
 
-Code to reproduce 'Breaking Finder Anonymity' (submitted to USENIX Security 2026).
+Code to reproduce 'Breaking Finder Anonymity' (submitted to IEEE Security & Privacy 2026).
 
 - `analysis`: reproduce statistics and figures (Section TODO)
 - `needle-deployment`: malicious tags (Section TODO)
