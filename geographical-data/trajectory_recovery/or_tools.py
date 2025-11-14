@@ -15,10 +15,10 @@ def solve_min_cost_flow(
     gdf: gpd.GeoDataFrame,
     max_spatial_dist=100.0,
     max_time_gap=100.0,
-    start_cost=5,
-    end_cost=5,
+    start_cost=0,
+    end_cost=0,
     time_weight=15.0,
-    traj_size=10,
+    traj_size=17,
 ):
     """
     Solves the trajectory reconstruction problem with min-cost flow.
@@ -126,8 +126,14 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
     # assign an id to each point
     gdf["id"] = range(len(gdf))
 
-    def list_or_na(d):
+    def list_or_na_1(d):
         if len(d) > 1:
+            return list(d)
+        else:
+            return np.nan
+
+    def list_or_na_10(d):
+        if len(d) > 10:
             return list(d)
         else:
             return np.nan
@@ -135,13 +141,20 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
     recovered = (
         gdf[gdf.recovered_trajectory_id != -1]
         .groupby("recovered_trajectory_id")
-        .agg(list_or_na)
+        .agg(list_or_na_1)
         .dropna()
         .reset_index(drop=True)
     )
 
+    def has_enough_elements(x):
+        try:
+            return len(x) >= 10
+        except Exception as e:
+            print(e)
+            return False
+
     true_paths = (
-        gdf.groupby("datePublished").agg(list_or_na).dropna().reset_index(drop=True)
+        gdf.groupby("datePublished").agg(list_or_na_10).dropna().reset_index(drop=True)
     )
 
     solver = pywraplp.Solver.CreateSolver("SCIP")
@@ -158,15 +171,23 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
     # Assign each path to only one path. And for whichever set is smaller, make sure every path is assigned to another path.
     for i in range(len(recovered)):
         if len(recovered) < len(true_paths):
-            solver.Add(solver.Sum([assignments[i, j] for j in range(len(true_paths))]) == 1)
+            solver.Add(
+                solver.Sum([assignments[i, j] for j in range(len(true_paths))]) == 1
+            )
         else:
-            solver.Add(solver.Sum([assignments[i, j] for j in range(len(true_paths))]) <= 1)
+            solver.Add(
+                solver.Sum([assignments[i, j] for j in range(len(true_paths))]) <= 1
+            )
 
     for j in range(len(true_paths)):
         if len(recovered) < len(true_paths):
-            solver.Add(solver.Sum([assignments[i, j] for i in range(len(recovered))]) <= 1)
+            solver.Add(
+                solver.Sum([assignments[i, j] for i in range(len(recovered))]) <= 1
+            )
         else:
-            solver.Add(solver.Sum([assignments[i, j] for i in range(len(recovered))]) == 1)
+            solver.Add(
+                solver.Sum([assignments[i, j] for i in range(len(recovered))]) == 1
+            )
 
     # Objective
     objective_terms = []
@@ -174,8 +195,6 @@ def assign_recovered_to_real(gdf: gpd.GeoDataFrame, distance_fn=jaccard_distance
         for j in range(len(true_paths)):
             objective_terms.append(costs[i][j] * assignments[i, j])
     solver.Minimize(solver.Sum(objective_terms))
-
-    print("Done setting up problem. Solving now.")
 
     status = solver.Solve()
 
