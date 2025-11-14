@@ -1,6 +1,6 @@
-# Breaking Finder Anonymity
+# When AirTags Track Back
 
-Code to reproduce 'Breaking Finder Anonymity' (submitted to IEEE Security & Privacy 2026).
+Code to reproduce 'When AirTags Track Back' (submitted to IEEE Security & Privacy 2026).
 
 - `analysis`: reproduce statistics and figures (Section TODO)
 - `needle-deployment`: malicious tags (Section TODO)
