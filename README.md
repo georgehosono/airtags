@@ -1,6 +1,6 @@
 # When AirTags Track Back
 
-Code to reproduce 'When AirTags Track Back' (submitted to CCS 2026).
+Code to reproduce 'When AirTags Track Back' (submitted to USENIX Security 2027).
 
 - `analysis`: reproduce statistics and figures (Section 4)
 - `needle-deployment`: malicious tags (Section 3.1)
