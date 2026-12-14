@@ -14,7 +14,7 @@ Code to reproduce 'When AirTags Track Back' (submitted to USENIX Security 2027).
 
 ## License
 
-TBD upon acceptance, but something open source.
+GPL-3.0-or-later. See [`LICENSE`](LICENSE).
 
 ## Cite
 
